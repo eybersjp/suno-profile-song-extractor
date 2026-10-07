@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import asyncio
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 
 import httpx
@@ -17,6 +19,52 @@ def safe_filename(value: str, *, max_length: int = 120) -> str:
     return (value[:max_length].strip() or "untitled")
 
 
+def _usable_audio_url(url: str | None) -> bool:
+    if not url:
+        return False
+    lowered = url.lower().rstrip("/")
+    return not lowered.endswith("/forbidden") and "api/forbidden" not in lowered
+
+
+def _ffmpeg_executable() -> str:
+    try:
+        import imageio_ffmpeg
+    except ImportError as exc:  # pragma: no cover - optional dependency
+        raise RuntimeError(
+            "Suno returned no direct audio URL, so video-to-audio fallback is required. "
+            "Install it with `uv sync --extra media`."
+        ) from exc
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+async def _download_to_path(client: httpx.AsyncClient, url: str, path: Path) -> None:
+    async with client.stream("GET", url) as response:
+        response.raise_for_status()
+        with path.open("wb") as file:
+            async for chunk in response.aiter_bytes(1024 * 256):
+                file.write(chunk)
+
+
+def _extract_m4a_from_video(video_path: Path, output_path: Path) -> None:
+    ffmpeg = _ffmpeg_executable()
+    command = [
+        ffmpeg,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(video_path),
+        "-vn",
+        "-c:a",
+        "copy",
+        str(output_path),
+    ]
+    completed = subprocess.run(command, capture_output=True, text=True, check=False)
+    if completed.returncode != 0:
+        raise RuntimeError(completed.stderr.strip() or "ffmpeg audio extraction failed")
+
+
 async def download_audio_files(
     songs: list[SunoSong],
     directory: Path,
@@ -24,6 +72,12 @@ async def download_audio_files(
     concurrency: int = 3,
     timeout: float = 60.0,
 ) -> tuple[int, int]:
+    """Download public audio, falling back to extracting audio from a public Suno MP4.
+
+    Suno may expose ``audio_url`` as ``/api/forbidden`` while still exposing a public
+    CDN ``video_url``. In that case the video is downloaded temporarily and its audio
+    stream is remuxed losslessly to M4A using the optional ``media`` dependency.
+    """
     directory.mkdir(parents=True, exist_ok=True)
     semaphore = asyncio.Semaphore(max(1, concurrency))
 
@@ -32,24 +86,34 @@ async def download_audio_files(
         timeout=timeout,
         headers={"Referer": "https://suno.com/", "User-Agent": "Mozilla/5.0"},
     ) as client:
+
         async def download(index: int, song: SunoSong) -> bool:
-            if not song.audio_url:
-                return False
-            filename = f"{index:03d} - {safe_filename(song.title)} - {song.id}.mp3"
-            path = directory / filename
-            if path.exists() and path.stat().st_size > 0:
+            stem = f"{index:03d} - {safe_filename(song.title)} - {song.id}"
+            direct_path = directory / f"{stem}.mp3"
+            fallback_path = directory / f"{stem}.m4a"
+
+            if direct_path.exists() and direct_path.stat().st_size > 0:
+                return True
+            if fallback_path.exists() and fallback_path.stat().st_size > 0:
                 return True
 
             async with semaphore:
                 try:
-                    async with client.stream("GET", song.audio_url) as response:
-                        response.raise_for_status()
-                        with path.open("wb") as file:
-                            async for chunk in response.aiter_bytes(1024 * 256):
-                                file.write(chunk)
-                    return True
-                except httpx.HTTPError:
-                    path.unlink(missing_ok=True)
+                    if _usable_audio_url(song.audio_url):
+                        await _download_to_path(client, song.audio_url, direct_path)
+                        return True
+
+                    if not song.video_url:
+                        return False
+
+                    with tempfile.TemporaryDirectory(prefix="suno-audio-") as temp_dir:
+                        video_path = Path(temp_dir) / f"{song.id}.mp4"
+                        await _download_to_path(client, song.video_url, video_path)
+                        await asyncio.to_thread(_extract_m4a_from_video, video_path, fallback_path)
+                    return fallback_path.exists() and fallback_path.stat().st_size > 0
+                except (httpx.HTTPError, RuntimeError, OSError):
+                    direct_path.unlink(missing_ok=True)
+                    fallback_path.unlink(missing_ok=True)
                     return False
 
         outcomes = await asyncio.gather(

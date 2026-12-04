@@ -40,3 +40,8 @@ The expected first real target is `https://suno.com/@after_silence`, currently s
 - Add optional playlist extraction.
 - Add audio-feature analysis as a separate layer rather than mixing it into catalogue harvesting.
 - Add a stable manifest with SHA-256 hashes for downloaded audio.
+
+- Windows distribution: provide `START.bat` as a double-click launcher and `windows-menu.ps1` as the interactive menu.
+- Windows menu options: complete extraction, quick extraction, MP3 download, optional Playwright fallback, install/repair, diagnostics, open output, and GitHub project link.
+- Windows setup uses a local `.venv` and Python 3.11+; core installation is automatic. Playwright/Chromium is installed only when browser fallback is selected.
+- Windows output remains under `output/<handle>/`; keep generated output and the virtual environment outside source updates.

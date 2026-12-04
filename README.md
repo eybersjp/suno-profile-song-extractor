@@ -18,7 +18,7 @@ It is inspired by the clean separation of concerns in [`bhancockio/deepseek-ai-w
   - `songs.jsonl`
   - `songs.csv`
   - raw page payloads under `raw/profile-pages/`
-- Can optionally download public MP3 files.
+- Can optionally download publicly accessible audio files, preferring the direct audio URL and falling back to extracting an M4A audio track from the public video URL when necessary.
 - Includes an optional Playwright browser-context fallback if the direct profile endpoint changes behavior.
 - Requires no Suno login for public profiles.
 
@@ -159,7 +159,7 @@ uv run suno-extract profile @after_silence --no-hydrate
 
 Hydration is enabled by default because the public clip endpoint can expose richer fields such as `metadata.duration`, `metadata.tags`, and `metadata.prompt`.
 
-## Download public MP3 files too
+## Download public audio files too
 
 ```powershell
 uv run suno-extract profile @after_silence --download-audio
@@ -171,7 +171,7 @@ Audio is saved under:
 output/after_silence/audio/
 ```
 
-The downloader only uses `audio_url` values Suno exposes publicly for the extracted clips.
+The downloader uses only the public `audio_url` and `video_url` values Suno exposes for extracted clips. If a direct audio request fails, it tries the public video URL instead. It does not bypass access controls.
 
 # Browser fallback
 
@@ -205,7 +205,7 @@ The fallback opens the public Suno profile and performs the public profile reque
 --save-raw / --no-save-raw  Save raw profile page JSON. Default: enabled.
 --browser-fallback           Try Playwright if direct HTTP extraction fails.
 --visible-browser            Show Chromium during browser fallback.
---download-audio             Download public MP3 URLs too.
+--download-audio             Download public audio; M4A video fallback is available with the media extra.
 --output PATH                Root output directory. Default: output.
 ```
 
@@ -311,7 +311,7 @@ Windows users can run the extractor without typing CLI commands.
 4. Choose **Install / repair application** on the first run, or choose an extraction option and the menu will install the core application automatically.
 5. Choose an extraction mode, enter a Suno public profile URL or handle, and let the tool run.
 
-The menu includes complete extraction, quick extraction, MP3 downloads, optional Playwright browser fallback, diagnostics, and an output-folder shortcut. It creates a local `.venv` and stores results in `output/<handle>/`.
+The menu includes complete extraction, quick extraction, audio downloads (MP3 with M4A fallback), optional Playwright browser fallback, diagnostics, and an output-folder shortcut. Selecting audio downloads automatically installs the optional media extra. It creates a local `.venv` and stores results in `output/<handle>/`.
 
 **Browser fallback:** the first use installs Playwright and Chromium. This is optional; normal extraction does not need a browser.
 

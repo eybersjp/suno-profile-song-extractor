@@ -40,3 +40,13 @@ The expected first real target is `https://suno.com/@after_silence`, currently s
 - Add optional playlist extraction.
 - Add audio-feature analysis as a separate layer rather than mixing it into catalogue harvesting.
 - Add a stable manifest with SHA-256 hashes for downloaded audio.
+
+- Windows distribution: provide `START.bat` as a double-click launcher and `windows-menu.ps1` as the interactive menu.
+- Windows menu options: complete extraction, quick extraction, MP3 download, optional Playwright fallback, install/repair, diagnostics, open output, and GitHub project link.
+- Windows setup uses a local `.venv` and Python 3.11+; core installation is automatic. Playwright/Chromium is installed only when browser fallback is selected.
+- Windows output remains under `output/<handle>/`; keep generated output and the virtual environment outside source updates.
+
+- Audio download behavior: try the exposed public audio URL first; if it returns an HTTP error, is empty, or is otherwise unusable, attempt the exposed public video URL and remux its audio stream to M4A.
+- The optional `media` extra (imageio-ffmpeg) is required for video-to-audio fallback. Windows menu option 3 must install this extra automatically before starting an audio download.
+- Audio output can be MP3 (direct audio URL) or M4A (video fallback); do not label all downloads as MP3.
+- Tests cover fallback to public video when a direct audio URL returns 403.

@@ -18,7 +18,7 @@ It is inspired by the clean separation of concerns in [`bhancockio/deepseek-ai-w
   - `songs.jsonl`
   - `songs.csv`
   - raw page payloads under `raw/profile-pages/`
-- Can optionally download public MP3 files.
+- Can optionally download publicly accessible audio files, preferring the direct audio URL and falling back to extracting an M4A audio track from the public video URL when necessary.
 - Includes an optional Playwright browser-context fallback if the direct profile endpoint changes behavior.
 - Requires no Suno login for public profiles.
 
@@ -159,19 +159,20 @@ uv run suno-extract profile @after_silence --no-hydrate
 
 Hydration is enabled by default because the public clip endpoint can expose richer fields such as `metadata.duration`, `metadata.tags`, and `metadata.prompt`.
 
-## Download public MP3 files too
+## Download public audio files too
 
 ```powershell
+uv sync --extra media
 uv run suno-extract profile @after_silence --download-audio
 ```
 
-Audio is saved under:
+The `media` extra installs FFmpeg support for the M4A video fallback. Audio is saved under:
 
 ```text
 output/after_silence/audio/
 ```
 
-The downloader only uses `audio_url` values Suno exposes publicly for the extracted clips.
+The downloader uses only the public `audio_url` and `video_url` values Suno exposes for extracted clips. If a direct audio request fails, it tries the public video URL instead. It does not bypass access controls.
 
 # Browser fallback
 
@@ -205,7 +206,7 @@ The fallback opens the public Suno profile and performs the public profile reque
 --save-raw / --no-save-raw  Save raw profile page JSON. Default: enabled.
 --browser-fallback           Try Playwright if direct HTTP extraction fails.
 --visible-browser            Show Chromium during browser fallback.
---download-audio             Download public MP3 URLs too.
+--download-audio             Download public audio; M4A video fallback is available with the media extra.
 --output PATH                Root output directory. Default: output.
 ```
 
@@ -299,3 +300,22 @@ For catalogue analysis, I recommend leaving hydration enabled. The resulting `so
 # License
 
 MIT.
+
+
+# Windows: one-click menu
+
+Windows users can run the extractor without typing CLI commands.
+
+1. Download the repository using **Code → Download ZIP**, then extract the folder.
+2. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/windows/) if it is not already installed. Enable the Python Launcher during setup.
+3. Double-click **`START.bat`**.
+4. Choose **Install / repair application** on the first run, or choose an extraction option and the menu will install the core application automatically.
+5. Choose an extraction mode, enter a Suno public profile URL or handle, and let the tool run.
+
+The menu includes complete extraction, quick extraction, audio downloads (MP3 with M4A fallback), optional Playwright browser fallback, diagnostics, and an output-folder shortcut. Selecting audio downloads automatically installs the optional media extra. It creates a local `.venv` and stores results in `output/<handle>/`.
+
+**Browser fallback:** the first use installs Playwright and Chromium. This is optional; normal extraction does not need a browser.
+
+**Updating:** download the latest repository ZIP and replace the application files, keeping your `.venv` and `output` folders. If you cloned the repository with Git, run `git pull` from the project folder and choose **Install / repair application**.
+
+The launcher uses PowerShell with a process-scoped execution-policy bypass; it does not change the machine's PowerShell security policy. All extraction remains limited to publicly accessible Suno profile data and exposed audio URLs.

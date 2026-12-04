@@ -94,7 +94,7 @@ async def _run_extract(
             destination / "audio",
             concurrency=min(concurrency, 4),
         )
-        console.print(f"Audio downloads: [green]{successes} succeeded[/green], {failures} failed")
+        console.print(f"Audio downloads: [green]{successes} succeeded[/green], {failures} failed (MP3 or M4A)")
 
 
 @app.command("profile")
@@ -143,7 +143,7 @@ def profile_command(
     download_audio: bool = typer.Option(
         False,
         "--download-audio",
-        help="Also download each public MP3 whose audio URL is exposed by Suno.",
+        help="Download public audio; use the public video as an M4A fallback when direct audio fails.",
     ),
 ) -> None:
     """Extract a public Suno profile into JSON, JSONL, and CSV."""

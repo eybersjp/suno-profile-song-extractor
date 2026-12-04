@@ -299,3 +299,22 @@ For catalogue analysis, I recommend leaving hydration enabled. The resulting `so
 # License
 
 MIT.
+
+
+# Windows: one-click menu
+
+Windows users can run the extractor without typing CLI commands.
+
+1. Download the repository using **Code → Download ZIP**, then extract the folder.
+2. Install Python 3.11 or newer from [python.org](https://www.python.org/downloads/windows/) if it is not already installed. Enable the Python Launcher during setup.
+3. Double-click **`START.bat`**.
+4. Choose **Install / repair application** on the first run, or choose an extraction option and the menu will install the core application automatically.
+5. Choose an extraction mode, enter a Suno public profile URL or handle, and let the tool run.
+
+The menu includes complete extraction, quick extraction, MP3 downloads, optional Playwright browser fallback, diagnostics, and an output-folder shortcut. It creates a local `.venv` and stores results in `output/<handle>/`.
+
+**Browser fallback:** the first use installs Playwright and Chromium. This is optional; normal extraction does not need a browser.
+
+**Updating:** download the latest repository ZIP and replace the application files, keeping your `.venv` and `output` folders. If you cloned the repository with Git, run `git pull` from the project folder and choose **Install / repair application**.
+
+The launcher uses PowerShell with a process-scoped execution-policy bypass; it does not change the machine's PowerShell security policy. All extraction remains limited to publicly accessible Suno profile data and exposed audio URLs.

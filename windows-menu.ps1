@@ -34,8 +34,15 @@ function Initialize-Environment {
             return $false
         }
         Write-Host "Creating the project environment..."
-        if ($launcher -eq "py") { & py -3 -m venv (Join-Path $Root ".venv") }
-        else { & python -m venv (Join-Path $Root ".venv") }
+        if ($launcher -eq "py") {
+            & py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)"
+            if ($LASTEXITCODE -ne 0) { Write-Host "Python 3.11+ is required. Please upgrade Python." -ForegroundColor Red; return $false }
+            & py -3 -m venv (Join-Path $Root ".venv")
+        } else {
+            & python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)"
+            if ($LASTEXITCODE -ne 0) { Write-Host "Python 3.11+ is required. Please upgrade Python." -ForegroundColor Red; return $false }
+            & python -m venv (Join-Path $Root ".venv")
+        }
         if ($LASTEXITCODE -ne 0) { return $false }
     }
     Write-Host "Installing/updating the extractor..."
@@ -111,9 +118,9 @@ while ($true) {
         "4" {
             if (Install-BrowserFallback) {
                 $visible = Read-Host "Show the Chromium browser while extracting? (Y/N)"
-                $args = @("--browser-fallback")
-                if ($visible -match '^(Y|y)') { $args += "--visible-browser" }
-                Invoke-Extract -Options $args
+                $extractOptions = @("--browser-fallback")
+                if ($visible -match '^(Y|y)') { $extractOptions += "--visible-browser" }
+                Invoke-Extract -Options $extractOptions
             } else {
                 Write-Host "Browser fallback setup failed." -ForegroundColor Red
                 Pause-Menu
@@ -138,7 +145,7 @@ while ($true) {
             Start-Process explorer.exe $OutputDir
         }
         "8" { Start-Process "https://github.com/eybersjp/suno-profile-song-extractor" }
-        "9" { break }
+        "9" { return }
         default { Write-Host "Please choose a number from 1 to 9." -ForegroundColor Yellow; Start-Sleep -Seconds 1 }
     }
 }

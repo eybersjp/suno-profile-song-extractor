@@ -89,6 +89,14 @@ function Invoke-Extract {
     } finally { Pop-Location }
     Pause-Menu
 }
+function Install-MediaSupport {
+    if (-not (Ensure-Ready)) { return $false }
+    & $VenvPython -c "import imageio_ffmpeg" 2>$null
+    if ($LASTEXITCODE -eq 0) { return $true }
+    Write-Host "Installing audio extraction support (imageio-ffmpeg)..."
+    & $VenvPython -m pip install -e "${Root}[media]"
+    return ($LASTEXITCODE -eq 0)
+}
 function Install-BrowserFallback {
     if (-not (Ensure-Ready)) { return $false }
     Write-Host "Installing Playwright browser support..."
@@ -102,7 +110,7 @@ while ($true) {
     Write-Header
     Write-Host "  1. Extract complete profile (recommended)"
     Write-Host "  2. Quick extraction (skip detailed song hydration)"
-    Write-Host "  3. Extract profile and download available MP3 files"
+    Write-Host "  3. Extract profile and download available audio (MP3 / M4A)"
     Write-Host "  4. Extract using browser fallback"
     Write-Host "  5. Install / repair application"
     Write-Host "  6. Run diagnostics"
@@ -114,7 +122,10 @@ while ($true) {
     switch ($choice) {
         "1" { Invoke-Extract -Options @() }
         "2" { Invoke-Extract -Options @("--no-hydrate") }
-        "3" { Invoke-Extract -Options @("--download-audio") }
+        "3" {
+            if (Install-MediaSupport) { Invoke-Extract -Options @("--download-audio") }
+            else { Write-Host "Audio support installation failed. Check your internet connection and try again." -ForegroundColor Red; Pause-Menu }
+        }
         "4" {
             if (Install-BrowserFallback) {
                 $visible = Read-Host "Show the Chromium browser while extracting? (Y/N)"
@@ -136,6 +147,8 @@ while ($true) {
                 Push-Location $Root
                 & $VenvPython -m suno_profile_extractor version
                 & $VenvPython -c "import sys, httpx, pydantic, typer, rich; print('Python:', sys.version.split()[0]); print('Core dependencies: OK')"
+                & $VenvPython -c "import imageio_ffmpeg; print('Audio fallback: READY')" 2>$null
+                if ($LASTEXITCODE -ne 0) { Write-Host "Audio fallback: NOT INSTALLED (option 3 installs it automatically)" -ForegroundColor Yellow }
                 Pop-Location
             }
             Pause-Menu

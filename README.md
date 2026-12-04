@@ -162,10 +162,11 @@ Hydration is enabled by default because the public clip endpoint can expose rich
 ## Download public audio files too
 
 ```powershell
+uv sync --extra media
 uv run suno-extract profile @after_silence --download-audio
 ```
 
-Audio is saved under:
+The `media` extra installs FFmpeg support for the M4A video fallback. Audio is saved under:
 
 ```text
 output/after_silence/audio/
